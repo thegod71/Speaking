@@ -1,5 +1,6 @@
 require("dotenv").config();
 
+const fs = require("fs");
 const path = require("path");
 const express = require("express");
 const { TOPICS } = require("./src/topics");
@@ -32,7 +33,18 @@ const {
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "25mb" }));
+
+// Ensure DB is initialized lazily for serverless environments (Vercel) as well as local/VPS
+app.use("/api", async (req, res, next) => {
+  try {
+    await initDb();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
 
 function validYmd(input) {
   if (typeof input === "string" && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
@@ -686,19 +698,40 @@ app.post("/api/video/analyze", async (req, res) => {
 });
 
 // Single self-contained page delivery
-app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "public", "index.html"));
+const INDEX_HTML_PATH = path.join(__dirname, "public", "index.html");
+let cachedIndexHtml = null;
+
+app.get("/", (req, res, next) => {
+  try {
+    if (!cachedIndexHtml || process.env.NODE_ENV !== "production") {
+      cachedIndexHtml = fs.readFileSync(INDEX_HTML_PATH, "utf8");
+    }
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(cachedIndexHtml);
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.use(express.static(path.join(__dirname, "public")));
 
-initDb()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`5-Minute Speaking Practice running at http://localhost:${PORT}`);
+app.use((err, req, res, next) => {
+  console.error("[Server error]", err);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: err.message || "Internal server error" });
+});
+
+if (require.main === module && !process.env.VERCEL) {
+  initDb()
+    .then(() => {
+      app.listen(PORT, () => {
+        console.log(`5-Minute Speaking Practice running at http://localhost:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error("Fatal startup error:", err);
+      process.exit(1);
     });
-  })
-  .catch((err) => {
-    console.error("Fatal startup error:", err);
-    process.exit(1);
-  });
+}
+
+module.exports = app;

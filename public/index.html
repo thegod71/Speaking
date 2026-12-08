@@ -1646,7 +1646,7 @@
         try {
           const images = [];
           for (const f of Array.from(files).slice(0, 5)) {
-            const dataUrl = await fileToCompressedDataUrl(f, 1400, 0.82);
+            const dataUrl = await fileToCompressedDataUrl(f, 1024, 0.72);
             images.push({ mimeType: "image/jpeg", dataBase64: dataUrl });
           }
 
@@ -1804,9 +1804,9 @@
 
             const fractions = [0.1, 0.26, 0.42, 0.58, 0.74, 0.9];
             const canvas = document.createElement("canvas");
-            const scale = Math.min(1, 640 / (video.videoWidth || 640));
-            canvas.width = Math.max(160, Math.round((video.videoWidth || 640) * scale));
-            canvas.height = Math.max(120, Math.round((video.videoHeight || 480) * scale));
+            const scale = Math.min(1, 480 / (video.videoWidth || 480));
+            canvas.width = Math.max(160, Math.round((video.videoWidth || 480) * scale));
+            canvas.height = Math.max(120, Math.round((video.videoHeight || 360) * scale));
             const ctx = canvas.getContext("2d");
 
             const frames = [];
@@ -1826,7 +1826,7 @@
                   }, 6000);
                 });
                 ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-                const dataBase64 = canvas.toDataURL("image/jpeg", 0.74);
+                const dataBase64 = canvas.toDataURL("image/jpeg", 0.65);
                 const mm = Math.floor(targetTime / 60);
                 const ss = String(Math.floor(targetTime % 60)).padStart(2, "0");
                 frames.push({

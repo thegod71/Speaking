@@ -3,13 +3,16 @@ const path = require("path");
 const { MongoClient, ObjectId } = require("mongodb");
 const { TOPICS } = require("./topics");
 
-const DATA_DIR = path.join(__dirname, "..", "data");
+const DATA_DIR = process.env.VERCEL
+  ? "/tmp/fmsp-data"
+  : path.join(__dirname, "..", "data");
 const LOCAL_DB_PATH = path.join(DATA_DIR, "local-db.json");
 
 let mongoClient = null;
 let mongoDb = null;
 let storageMode = "local-file"; // "mongodb" | "local-file"
 let mongoError = null;
+let initPromise = null;
 
 function createInitialProgress(userId) {
   return {
@@ -54,36 +57,49 @@ function writeLocalDb(db) {
 }
 
 async function initDb() {
-  const uri = (process.env.MONGODB_URI || "").trim();
-  const dbName = (process.env.MONGODB_DB_NAME || "speaking_practice").trim();
-
-  if (!uri || uri.includes("<username>") || uri.includes("<password>")) {
-    storageMode = "local-file";
-    mongoError = uri
-      ? "MONGODB_URI still contains placeholder credentials; using local file storage."
-      : "MONGODB_URI not set; using local file storage.";
-    console.log(`[DB] ${mongoError}`);
-    return { storageMode, mongoError };
-  }
-
-  try {
-    mongoClient = new MongoClient(uri, {
-      serverSelectionTimeoutMS: 8000
-    });
-    await mongoClient.connect();
-    mongoDb = mongoClient.db(dbName);
-    await mongoDb.collection("users").createIndex({ email: 1 }, { unique: true });
-    await mongoDb.collection("progress").createIndex({ userId: 1 }, { unique: true });
-    storageMode = "mongodb";
-    mongoError = null;
-    console.log(`[DB] Connected to MongoDB (${dbName})`);
+  if (mongoDb) {
     return { storageMode, mongoError: null };
-  } catch (err) {
-    storageMode = "local-file";
-    mongoError = `MongoDB connection failed (${err.message}); using local file storage.`;
-    console.warn(`[DB] ${mongoError}`);
-    return { storageMode, mongoError };
   }
+  if (initPromise) {
+    return initPromise;
+  }
+
+  initPromise = (async () => {
+    const uri = (process.env.MONGODB_URI || "").trim();
+    const dbName = (process.env.MONGODB_DB_NAME || "speaking_practice").trim();
+
+    if (!uri || uri.includes("<username>") || uri.includes("<password>")) {
+      storageMode = "local-file";
+      mongoError = uri
+        ? "MONGODB_URI still contains placeholder credentials; using local file storage."
+        : "MONGODB_URI not set; using local file storage.";
+      console.log(`[DB] ${mongoError}`);
+      return { storageMode, mongoError };
+    }
+
+    try {
+      mongoClient = new MongoClient(uri, {
+        serverSelectionTimeoutMS: 8000,
+        maxPoolSize: 10
+      });
+      await mongoClient.connect();
+      mongoDb = mongoClient.db(dbName);
+      await mongoDb.collection("users").createIndex({ email: 1 }, { unique: true });
+      await mongoDb.collection("progress").createIndex({ userId: 1 }, { unique: true });
+      storageMode = "mongodb";
+      mongoError = null;
+      console.log(`[DB] Connected to MongoDB (${dbName})`);
+      return { storageMode, mongoError: null };
+    } catch (err) {
+      storageMode = "local-file";
+      mongoError = `MongoDB connection failed (${err.message}); using local file storage.`;
+      console.warn(`[DB] ${mongoError}`);
+      initPromise = null;
+      return { storageMode, mongoError };
+    }
+  })();
+
+  return initPromise;
 }
 
 function getDbStatus() {

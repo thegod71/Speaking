@@ -35,8 +35,19 @@ A mobile-friendly public speaking and English practice web app powered by Node.j
    ```
    Open `http://localhost:3000`.
 
-## Hosting Anywhere
-This app runs as a single Node.js web service (`npm start`), ready for **Render**, **Railway**, **Fly.io**, **Heroku**, or any VPS:
+## Hosting on Vercel
+The repo includes [api/index.js](api/index.js) and [vercel.json](vercel.json) for serverless deployment on Vercel:
+1. Push your code (`.env` is gitignored) and import the project in Vercel.
+2. In **Vercel Project → Settings → Environment Variables**, add:
+   - `MONGODB_URI`
+   - `MONGODB_DB_NAME`
+   - `GEMINI_API_KEY`
+   - `SESSION_SECRET`
+3. In **MongoDB Atlas → Network Access**, allow `0.0.0.0/0` so Vercel's serverless functions can connect.
+4. Redeploy.
+
+## Hosting on Render / Railway / Fly / VPS
+This app also runs as a standard Node.js web service (`npm start`):
 - Build command: `npm install`
 - Start command: `npm start`
 - Environment variables: `MONGODB_URI`, `MONGODB_DB_NAME`, `GEMINI_API_KEY`, `SESSION_SECRET` (and `NODE_ENV=production`).
