@@ -1,0 +1,24 @@
+{
+  "name": "five-minute-speaking-practice",
+  "version": "1.0.0",
+  "description": "Mobile-friendly 5-Minute Speaking Practice web app with daily topic draw, AI script & video coaching, daily English grammar quiz, and MongoDB persistence.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "public-speaking",
+    "english-practice",
+    "gemini",
+    "mongodb"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^17.3.1",
+    "express": "^5.1.0",
+    "mongodb": "^6.16.0"
+  }
+}
